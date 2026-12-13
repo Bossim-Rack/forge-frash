@@ -1,0 +1,12 @@
+# Worker « forge-frash » : le serveur de la Forge de Frash, publié depuis ce dossier par « npm run api:publier ».
+name = "forge-frash"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+# Base D1 « tavernes » (partagée avec les autres applis) : la forge n'utilise que ses tables forge-frash_*.
+[[d1_databases]]
+binding = "DB"
+database_name = "tavernes"
+database_id = "66d7e1e7-f499-4d79-9340-dbc6cfaa005e"

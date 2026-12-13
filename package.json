@@ -1,0 +1,15 @@
+{
+  "name": "forge-de-frash",
+  "version": "1.0.0",
+  "private": true,
+  "description": "La Forge de Frash — catalogue de la forge : site sur GitHub Pages (docs/) + serveur Cloudflare « forge-frash » (serveur/), le tout publié depuis ce PC.",
+  "type": "module",
+  "scripts": {
+    "api:publier": "node outils/publier-serveur.mjs",
+    "api:construire": "node outils/construire-serveur.mjs",
+    "site:publier": "node outils/publier-site.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

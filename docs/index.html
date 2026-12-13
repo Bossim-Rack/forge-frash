@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Forge de Frash</title>
+<meta name="description" content="Catalogue de la forge de Frash : armes et armures, prix et stock.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Alegreya+SC:wght@500;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M10 30h34c0 6-6 10-12 11v7h8v6H16v-6h8v-7c-8-1-14-5-14-11z' fill='%23e2702a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=mxm5krvw">
+</head>
+<body>
+<a class="sauter" href="#catalogue">Aller au catalogue</a>
+
+<header class="entete">
+  <div class="marque">
+    <svg class="embleme" viewBox="0 0 64 64" aria-hidden="true">
+      <defs><radialGradient id="lueur" cx="50%" cy="80%" r="60%"><stop offset="0" stop-color="#ffb35c"/><stop offset=".55" stop-color="#e2702a"/><stop offset="1" stop-color="#7a2c0c"/></radialGradient></defs>
+      <circle cx="32" cy="32" r="30" fill="#211b16" stroke="#6d5a48" stroke-width="2"/>
+      <path d="M12 29h30c0 5.5-5.3 9.3-11 10v6h7v5H18v-5h7v-6c-7.4-.8-13-4.5-13-10z" fill="url(#lueur)"/>
+      <path d="M44 12l9 9-3 3-3-3-10 10-3-3 10-10-3-3z" fill="#c9b8a3"/>
+    </svg>
+    <div>
+      <h1 id="titre">La Forge de Frash</h1>
+      <p id="sous-titre">Armes et armures battues à la main</p>
+    </div>
+  </div>
+  <div class="actions-tete">
+    <button type="button" class="btn-panier" id="ouvrir-panier" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 10.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="20" r="1.6" fill="currentColor"/><circle cx="17" cy="20" r="1.6" fill="currentColor"/></svg>
+      <span>Panier</span><b id="panier-nb" hidden>0</b><small id="panier-total"></small>
+    </button>
+    <div id="zone-forgeron"></div>
+  </div>
+</header>
+
+<div id="annonce" class="annonce" hidden></div>
+<nav class="onglets" id="onglets" aria-label="Catégories"></nav>
+<nav class="sous-onglets" id="sous-onglets" aria-label="Sous-catégories" hidden></nav>
+
+<main id="catalogue" tabindex="-1">
+  <div class="outils" id="outils">
+    <label class="recherche"><span class="vh">Chercher</span><input id="q" type="search" placeholder="Chercher une pièce, un matériau…" autocomplete="off"></label>
+    <select id="f-mat" aria-label="Matériau"></select>
+    <select id="f-tri" aria-label="Trier">
+      <option value="">Ordre de la forge</option>
+      <option value="prix">Prix croissant</option>
+      <option value="-prix">Prix décroissant</option>
+      <option value="nom">Nom (A → Z)</option>
+    </select>
+    <label class="case"><input type="checkbox" id="f-stock"> En stock seulement</label>
+    <span class="compte" id="compte" aria-live="polite"></span>
+  </div>
+  <div id="admin-barre" class="admin-barre" hidden></div>
+  <div class="grille" id="grille"><p class="chargement">On attise le feu…</p></div>
+</main>
+
+<footer class="pied"><p id="contact"></p></footer>
+
+<!-- panier -->
+<div class="voile-panier" id="voile-panier" hidden></div>
+<aside class="panier" id="panier" role="dialog" aria-modal="true" aria-labelledby="panier-titre" hidden>
+  <header><h2 id="panier-titre">Votre panier</h2><button type="button" class="fermer" id="fermer-panier" aria-label="Fermer le panier">✕</button></header>
+  <p class="panier-note">Un panier pour faire le compte : rien n'est payé ni réservé ici. Montrez-le à Frash en jeu.</p>
+  <div id="panier-lignes" class="panier-lignes"></div>
+  <footer id="panier-pied"></footer>
+</aside>
+
+<!-- fenêtre -->
+<div class="voile" id="voile" hidden>
+  <div id="fenetre" role="dialog" aria-modal="true" aria-labelledby="f-titre">
+    <h2 id="f-titre"></h2>
+    <div id="f-corps"></div>
+    <p id="f-erreur" role="alert"></p>
+    <div id="f-boutons"></div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js?v=mxm5krvw"></script>
+<script src="serveur.js"></script>
+<script src="app.js?v=mxm5krvw"></script>
+</body>
+</html>

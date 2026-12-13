@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+*.xlsx
+sauvegarde-*.json
+# fichiers extraits du jeu : restent sur ce PC, jamais sur GitHub
+modeles-source/
+# fichiers de travail de wrangler (serveur Cloudflare)
+.wrangler/
