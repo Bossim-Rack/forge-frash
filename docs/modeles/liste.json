@@ -1,3 +1,9 @@
 [
-  { "fichier": "modeles/steel-cuirasse.glb", "nom": "Cuirasse d'acier" }
+  { "fichier": "modeles/steel-cuirasse.glb", "nom": "Armure d'acier" },
+  { "fichier": "modeles/steel-cuirasse-legere.glb", "nom": "Armure d'acier sans épaulières" },
+  { "fichier": "modeles/steel-casque.glb", "nom": "Casque d'acier à cornes" },
+  { "fichier": "modeles/steel-casque-leger.glb", "nom": "Casque d'acier" },
+  { "fichier": "modeles/steel-gantelets.glb", "nom": "Gantelets d'acier" },
+  { "fichier": "modeles/steel-bottes.glb", "nom": "Bottes d'acier" },
+  { "fichier": "modeles/steel-bouclier.glb", "nom": "Bouclier d'acier" }
 ]

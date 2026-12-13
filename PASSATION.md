@@ -99,3 +99,16 @@ Le jeu est **Skyrim Special Edition/AE**, sur ce PC. Le dossier `Data` du jeu es
   - Le dépôt GitHub doit exister et être **vide** (sans README).
   - Pages : `main` /docs.
 - L'entrée `forge-frash` de `palais-gourmandises/api/applis.json` sur le Mac ne sert plus. Ne pas la republier, sinon on aurait deux serveurs.
+
+## Fait le 13/12/2026 : catalogue rempli avec l'équipement d'acier
+
+- 7 pièces, avec leurs modèles dans `docs/modeles/` :
+  - armure d'acier, et la même sans épaulières (`cuirasslight_1.nif`) ;
+  - casque à cornes (`helmet_1`) et casque simple (`helmetlight_1`) ;
+  - gantelets, bottes, bouclier.
+- Chiffres : armure, poids et prix du jeu de base. Stock 0, donc « Sur commande ». Frash règle le stock avec les boutons + et −.
+- Les fiches ont été écrites directement dans D1 (`forge-frash_lignes`, feuille `Articles`), au format de l'adaptateur.
+- `outils/3d/ajuster-glb.py` corrige la présentation d'un modèle déjà converti :
+  - `--paire` pour les gantelets (les deux mains redressées et rapprochées) ;
+  - `--pivoter-x -90` pour un bouclier posé à plat.
+- Gantelets : convertis avec `--sans hand_m` pour retirer les mains.
