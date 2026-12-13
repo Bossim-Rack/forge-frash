@@ -1,13 +1,12 @@
-/* La Forge de Frash — catalogue public, panier provisoire, et outils du forgeron une fois connecté. */
+/* La Forge de Frash — vitrine publique (nom, description RP, vue 3D) et outils du forgeron une fois connecté. */
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
-  const S = { jeton: null, d: null, cat: '', sous: '', q: '', mat: '', tri: '', stock: false, edition: true };
+  const S = { jeton: null, d: null, cat: '', sous: '', q: '', tri: '', edition: true };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = v => { const n = Number(String(v == null ? '' : v).replace(',', '.').replace(/\s/g, '')); return isFinite(n) ? n : 0; };
   const arr2 = n => Math.round(num(n) * 100) / 100;
   const fmtN = n => arr2(n).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
-  const fmtS = n => fmtN(n) + ' septime' + (Math.abs(arr2(n)) >= 2 ? 's' : '');
   const normal = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
   const lire = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const ecrire = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* navigation privée */ } };
@@ -36,7 +35,6 @@
   };
   const NOMS_ICONES = { epee: 'Épée', hache: 'Hache', hache2: 'Hache double', masse: 'Masse', dague: 'Dague', arc: 'Arc', arbalete: 'Arbalète', fleche: 'Flèche', baton: 'Bâton', torse: 'Armure de torse', casque: 'Casque', gant: 'Gantelet', botte: 'Botte', bouclier: 'Bouclier', bijou: 'Bijou', lingot: 'Lingot', enclume: 'Enclume' };
   const silhouette = (ic, cls) => '<svg class="' + (cls || 'silh') + '" viewBox="0 0 64 64" aria-hidden="true" fill="currentColor">' + (ICONES[ic] || ICONES.enclume) + '</svg>';
-  const MATERIAUX = ['Fer', 'Acier', 'Acier ancien', 'Argent', 'Orque', 'Nordique', 'Elfique', 'Dwemer', 'Verre', 'Ébonite', 'Stalhrim', 'Daedrique', 'Os de dragon', 'Écailles de dragon', 'Cuir', 'Peau', 'Fourrure', 'Or'];
 
   // ---------- visionneuse 3D (chargée seulement quand on ouvre une pièce qui a un modèle) ----------
   const MODEL_VIEWER = 'https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js';
@@ -97,85 +95,32 @@
     finally { tous.forEach(x => { x.disabled = false; }); }
   });
   $('voile').addEventListener('click', e => { if (e.target === $('voile')) fermer(); });
-  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('voile').hidden) fermer(); else if (!$('panier').hidden) fermerPanier(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('voile').hidden) fermer(); });
   const val = id => { const e = $(id); return !e ? '' : e.type === 'checkbox' ? e.checked : e.value.trim(); };
   const champ = (id, lib, v, attrs, aide) => '<div class="champ"><label for="' + id + '">' + lib + '</label><input id="' + id + '" value="' + esc(v == null ? '' : v) + '" ' + (attrs || '') + '>' + (aide ? '<small class="aide">' + aide + '</small>' : '') + '</div>';
   const zone = (id, lib, v, max) => '<div class="champ"><label for="' + id + '">' + lib + '</label><textarea id="' + id + '" maxlength="' + (max || 300) + '">' + esc(v || '') + '</textarea></div>';
   const liste = (id, lib, opts, v) => '<div class="champ"><label for="' + id + '">' + lib + '</label><select id="' + id + '">' + opts.map(o => o.groupe ? '<optgroup label="' + esc(o.groupe) + '">' + o.opts.map(p => '<option value="' + esc(p[0]) + '"' + (String(p[0]) === String(v) ? ' selected' : '') + '>' + esc(p[1]) + '</option>').join('') + '</optgroup>' : '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(v) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></div>';
   const caseC = (id, lib, on) => '<label class="case"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '> ' + lib + '</label>';
 
-  // ---------- panier (dans ce navigateur seulement) ----------
-  let PANIER = {};
-  try { PANIER = JSON.parse(lire('forge-panier') || '{}') || {}; } catch (e) { PANIER = {}; }
-  const sauverPanier = () => ecrire('forge-panier', JSON.stringify(PANIER));
-  const lignesPanier = () => Object.keys(PANIER).map(id => ({ a: article(id), q: PANIER[id] })).filter(x => x.a && x.q > 0);
-  function ajouter(id, q) {
-    const a = article(id); if (!a) return;
-    PANIER[id] = Math.min(999, (PANIER[id] || 0) + (q || 1)); sauverPanier(); majPanier();
-    const sur = PANIER[id] > a.stock;
-    toast(a.nom + ' ajouté au panier' + (sur ? (a.stock ? ' (au-delà du stock : sur commande)' : ' (sur commande)') : '') + '.');
-    const b = $('ouvrir-panier'); b.classList.remove('secoue'); void b.offsetWidth; b.classList.add('secoue');
-  }
-  function majPanier() {
-    const l = lignesPanier(), n = l.reduce((t, x) => t + x.q, 0), tot = l.reduce((t, x) => t + x.q * x.a.prix, 0);
-    $('panier-nb').hidden = !n; $('panier-nb').textContent = n; $('panier-total').textContent = n ? fmtS(tot) : '';
-    if ($('panier').hidden) return;
-    $('panier-lignes').innerHTML = l.length ? l.map(x => {
-      const sur = Math.max(0, x.q - x.a.stock);
-      return '<div class="p-ligne" data-id="' + esc(x.a.id) + '"><div class="p-vign">' + silhouette(iconeDe(x.a)) + '</div><div class="p-info"><b>' + esc(x.a.nom) + '</b><small>' + esc(fmtS(x.a.prix)) + ' la pièce' + (sur ? ' · <span class="sur-cde">' + (sur === x.q ? 'sur commande' : 'dont ' + sur + ' sur commande') + '</span>' : '') + '</small>' +
-        '<div class="qte"><button type="button" data-p="-1" aria-label="Retirer une pièce">−</button><output>' + x.q + '</output><button type="button" data-p="1" aria-label="Ajouter une pièce">+</button><button type="button" class="p-suppr" data-p="x">Retirer</button></div></div><b class="p-prix">' + esc(fmtS(x.q * x.a.prix)) + '</b></div>';
-    }).join('') : '<div class="p-vide">' + silhouette('enclume', 'silh grand') + '<p>Le panier est vide. Ajoutez des pièces depuis le catalogue pour faire le compte.</p></div>';
-    const cde = l.some(x => x.q > x.a.stock);
-    $('panier-pied').innerHTML = l.length ? '<div class="p-total"><span>Total</span><b>' + esc(fmtS(tot)) + '</b></div>' + (cde ? '<p class="p-cde">Certaines pièces ne sont pas en stock : Frash les forgera sur commande.</p>' : '') +
-      '<div class="p-actions"><button type="button" class="btn" id="p-vider">Vider</button><button type="button" class="btn braise" id="p-copier">Copier la liste</button></div><p class="p-note">' + esc(S.d.params.contact || '') + '</p>' : '';
-  }
-  function texteListe() {
-    const l = lignesPanier();
-    return 'Commande pour ' + S.d.params.nom + ' :\n' + l.map(x => '- ' + x.q + ' × ' + x.a.nom + (x.a.materiau ? ' (' + x.a.materiau + ')' : '') + ' — ' + fmtS(x.q * x.a.prix) + (x.q > x.a.stock ? ' [sur commande]' : '')).join('\n') + '\nTotal : ' + fmtS(l.reduce((t, x) => t + x.q * x.a.prix, 0));
-  }
-  let retourPanier = null;
-  function ouvrirPanier() { retourPanier = document.activeElement; $('panier').hidden = false; $('voile-panier').hidden = false; requestAnimationFrame(() => $('panier').classList.add('ouvert')); majPanier(); $('fermer-panier').focus(); }
-  function fermerPanier() { $('panier').classList.remove('ouvert'); $('voile-panier').hidden = true; setTimeout(() => { $('panier').hidden = true; }, 220); if (retourPanier) retourPanier.focus(); }
-  $('ouvrir-panier').onclick = ouvrirPanier; $('fermer-panier').onclick = fermerPanier; $('voile-panier').onclick = fermerPanier;
-  $('panier').addEventListener('click', async e => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.id === 'p-vider') { if (b.dataset.sur !== '1') { b.dataset.sur = '1'; b.textContent = 'Vraiment vider ?'; return; } PANIER = {}; sauverPanier(); majPanier(); return; }
-    if (b.id === 'p-copier') { try { await navigator.clipboard.writeText(texteListe()); toast('Liste copiée : collez-la à Frash.'); } catch (err) { fenetre({ titre: 'Votre liste', html: '<textarea class="copie" readonly>' + esc(texteListe()) + '</textarea>' }); } return; }
-    const l = b.closest('.p-ligne'); if (!l || !b.dataset.p) return;
-    const id = l.dataset.id;
-    if (b.dataset.p === 'x') delete PANIER[id]; else { PANIER[id] = (PANIER[id] || 0) + Number(b.dataset.p); if (PANIER[id] <= 0) delete PANIER[id]; }
-    sauverPanier(); majPanier();
-  });
-
   // ---------- affichage du catalogue ----------
   function filtres() {
     let l = articles().filter(a => a.actif || edition());
     if (S.sous) l = l.filter(a => a.categorie === S.sous);
     else if (S.cat) { const ids = [S.cat].concat(enfants(S.cat).map(c => c.id)); l = l.filter(a => ids.indexOf(a.categorie) >= 0); }
-    if (S.mat) l = l.filter(a => normal(a.materiau) === normal(S.mat));
-    if (S.stock) l = l.filter(a => a.stock > 0);
     if (S.q) { const mots = normal(S.q).split(' '); l = l.filter(a => { const t = normal([a.nom, a.materiau, cheminCat(a.categorie), a.description].join(' ')); return mots.every(m => t.indexOf(m) >= 0); }); }
     const ordreCat = {}; let k = 0; racines().forEach(r => { ordreCat[r.id] = k++; enfants(r.id).forEach(e => { ordreCat[e.id] = k++; }); });
     const t = S.tri;
-    return l.sort(t === 'prix' ? (a, b) => a.prix - b.prix : t === '-prix' ? (a, b) => b.prix - a.prix : t === 'nom' ? (a, b) => a.nom.localeCompare(b.nom, 'fr')
+    return l.sort(t === 'nom' ? (a, b) => a.nom.localeCompare(b.nom, 'fr')
       : (a, b) => (ordreCat[a.categorie] || 0) - (ordreCat[b.categorie] || 0) || a.ordre - b.ordre || a.nom.localeCompare(b.nom, 'fr'));
   }
   function carte(a) {
-    const ed = edition(), stats = [];
-    if (a.degats !== '') stats.push('<span title="Dégâts">⚔ ' + fmtN(a.degats) + '</span>');
-    if (a.armure !== '') stats.push('<span title="Armure">🛡 ' + fmtN(a.armure) + '</span>');
-    if (a.poids !== '') stats.push('<span title="Poids">⚖ ' + fmtN(a.poids) + '</span>');
-    const dansPanier = PANIER[a.id] || 0;
-    return '<article class="carte' + (a.stock ? '' : ' sur-commande') + (a.actif ? '' : ' masque') + '" data-id="' + esc(a.id) + '">' +
+    return '<article class="carte' + (a.actif ? '' : ' masque') + '" data-id="' + esc(a.id) + '">' +
       '<button type="button" class="visu" data-act="voir" aria-label="Voir ' + esc(a.nom) + (a.modele ? ' en 3D' : '') + '">' + (a.image ? '<img src="' + esc(a.image) + '" alt="" loading="lazy">' : silhouette(iconeDe(a))) +
-        (a.materiau ? '<span class="materiau">' + esc(a.materiau) + '</span>' : '') + (a.actif ? '' : '<span class="masque-tag">Masqué</span>') + (a.modele ? '<span class="badge-3d" title="À voir en 3D">3D</span>' : '') + '</button>' +
+        (a.actif ? '' : '<span class="masque-tag">Masqué</span>') + (a.modele ? '<span class="badge-3d" title="À voir en 3D">3D</span>' : '') + '</button>' +
       '<div class="corps"><p class="chemin">' + esc(cheminCat(a.categorie)) + '</p><h3>' + esc(a.nom) + '</h3>' +
-        (stats.length ? '<p class="stats">' + stats.join('') + '</p>' : '') +
         (a.description ? '<p class="desc">' + esc(a.description) + '</p>' : '') +
-        '<p class="dispo ' + (a.stock ? 'ok' : 'cde') + '">' + (a.stock ? '<i></i>En stock : <b>' + fmtN(a.stock) + '</b>' : '<i></i>Sur commande') + '</p>' +
-        '<div class="pied-carte"><span class="prix"><b>' + fmtN(a.prix) + '</b> septime' + (a.prix >= 2 ? 's' : '') + '</span>' +
-          '<button type="button" class="btn ajout" data-act="ajouter">' + (dansPanier ? 'Ajouter (' + dansPanier + ')' : 'Ajouter') + '</button></div>' +
-        (ed ? '<div class="outils-forge"><div class="stock-rapide" role="group" aria-label="Stock"><button type="button" data-act="stock" data-v="-1" aria-label="Une pièce de moins">−</button><span>' + fmtN(a.stock) + '</span><button type="button" data-act="stock" data-v="1" aria-label="Une pièce de plus">+</button></div><button type="button" class="btn petit" data-act="modifier">Modifier</button></div>' : '') +
+        '<div class="pied-carte"><button type="button" class="btn ajout" data-act="voir">' + (a.modele ? 'Voir en 3D' : 'Voir') + '</button>' +
+          (edition() ? '<button type="button" class="btn petit" data-act="modifier">Modifier</button>' : '') + '</div>' +
       '</div></article>';
   }
   function dessinerOnglets() {
@@ -193,9 +138,6 @@
     $('contact').textContent = p.contact || '';
     if (S.cat && !cat(S.cat)) S.cat = ''; if (S.sous && !cat(S.sous)) S.sous = '';
     dessinerOnglets();
-    // matériaux présents
-    const mats = [...new Set(articles().filter(a => a.actif || edition()).map(a => a.materiau).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
-    $('f-mat').innerHTML = '<option value="">Tous les matériaux</option>' + mats.map(m => '<option' + (normal(m) === normal(S.mat) ? ' selected' : '') + '>' + esc(m) + '</option>').join('');
     // forgeron
     $('zone-forgeron').innerHTML = forgeron()
       ? '<div class="forgeron"><button type="button" class="btn petit" id="menu-forge" aria-haspopup="true" aria-expanded="false">⚒ ' + esc(S.d.moi.nom) + '</button><div class="menu" id="menu" hidden>' +
@@ -207,8 +149,7 @@
     const l = filtres();
     $('compte').textContent = l.length + ' pièce' + (l.length > 1 ? 's' : '');
     $('grille').innerHTML = l.length ? l.map(carte).join('') : '<div class="vide">' + silhouette(S.sous ? cat(S.sous).icone : S.cat ? cat(S.cat).icone : 'enclume', 'silh grand') + '<p>' +
-      (articles().length ? 'Aucune pièce ne correspond.' + (S.q || S.mat || S.stock ? ' <button type="button" class="lien" data-act="raz">Effacer les filtres</button>' : ' Frash n\'a encore rien mis en vente ici.') : 'Le catalogue est encore vide.' + (edition() ? ' Ajoutez la première pièce avec « + Nouvelle pièce ».' : '')) + '</p></div>';
-    majPanier();
+      (articles().length ? 'Aucune pièce ne correspond.' + (S.q ? ' <button type="button" class="lien" data-act="raz">Effacer les filtres</button>' : ' Frash n\'a encore rien mis en vente ici.') : 'Le catalogue est encore vide.' + (edition() ? ' Ajoutez la première pièce avec « + Nouvelle pièce ».' : '')) + '</p></div>';
   }
 
   // ---------- navigation ----------
@@ -218,51 +159,38 @@
   $('onglets').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; S.cat = b.dataset.cat; S.sous = ''; ecrireAdresse(); dessiner(); });
   $('sous-onglets').addEventListener('click', e => { const b = e.target.closest('[data-sous]'); if (!b) return; S.sous = b.dataset.sous; ecrireAdresse(); dessiner(); });
   let tq; $('q').addEventListener('input', () => { clearTimeout(tq); tq = setTimeout(() => { S.q = $('q').value.trim(); dessiner(); }, 80); });
-  $('f-mat').onchange = () => { S.mat = $('f-mat').value; dessiner(); };
   $('f-tri').onchange = () => { S.tri = $('f-tri').value; dessiner(); };
-  $('f-stock').onchange = () => { S.stock = $('f-stock').checked; dessiner(); };
 
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const c = b.closest('[data-id]'), id = c ? c.dataset.id : '', a = b.dataset.act;
-    if (a === 'ajouter') { ajouter(id, 1); dessiner(); }
-    else if (a === 'voir') voirArticle(id);
-    else if (a === 'raz') { S.q = ''; S.mat = ''; S.stock = false; $('q').value = ''; $('f-stock').checked = false; dessiner(); }
+    if (a === 'voir') voirArticle(id);
+    else if (a === 'raz') { S.q = ''; $('q').value = ''; dessiner(); }
     else if (a === 'nouveau') ouvrirArticle(null);
     else if (a === 'modifier') ouvrirArticle(id);
     else if (a === 'categories') gererCategories();
-    else if (a === 'stock') { b.disabled = true; try { maj(await api('stockArticle', { id, delta: Number(b.dataset.v) })); } catch (err) { toast(err.message, true); } finally { b.disabled = false; } }
   });
 
   // ---------- fiche d'une pièce ----------
   function voirArticle(id) {
     const a = article(id); if (!a) return;
-    const st = [['Dégâts', a.degats], ['Armure', a.armure], ['Poids', a.poids]].filter(x => x[1] !== '');
-    let q = 1;
     fenetre({ titre: a.nom, large: true, cls: 'fiche', html:
       '<div class="fiche-grille"><div class="fiche-visu' + (a.modele ? ' en-3d' : '') + '">' + (a.modele ? vue3d(a) : a.image ? '<img src="' + esc(a.image) + '" alt="' + esc(a.nom) + '">' : silhouette(iconeDe(a))) + '</div><div>' +
-      '<p class="chemin">' + esc(cheminCat(a.categorie)) + (a.materiau ? ' · ' + esc(a.materiau) : '') + '</p>' +
-      (st.length ? '<dl class="fiche-stats">' + st.map(x => '<div><dt>' + x[0] + '</dt><dd>' + fmtN(x[1]) + '</dd></div>').join('') + '</dl>' : '') +
-      (a.description ? '<p class="fiche-desc">' + esc(a.description) + '</p>' : '') +
-      '<p class="dispo ' + (a.stock ? 'ok' : 'cde') + '"><i></i>' + (a.stock ? 'En stock : <b>' + fmtN(a.stock) + '</b>' : 'Sur commande : Frash la forgera pour vous') + '</p>' +
-      '<p class="fiche-prix"><b>' + fmtN(a.prix) + '</b> septime' + (a.prix >= 2 ? 's' : '') + ' <small>la pièce</small></p>' +
-      '<div class="qte grande"><button type="button" id="fq-m" aria-label="Une de moins">−</button><output id="fq">1</output><button type="button" id="fq-p" aria-label="Une de plus">+</button></div><p class="aide" id="fq-aide"></p></div></div>',
+      '<p class="chemin">' + esc(cheminCat(a.categorie)) + '</p>' +
+      (a.description ? '<p class="fiche-desc">' + esc(a.description) + '</p>' : '') + '</div></div>',
       ouvert: () => {
-        if (a.modele) {
-          const boite = $('f-corps').querySelector('.fiche-visu'), mv = boite.querySelector('model-viewer'), ch = boite.querySelector('.mv-charge');
-          chargerVisionneuse().catch(() => { boite.classList.remove('en-3d'); boite.innerHTML = a.image ? '<img src="' + esc(a.image) + '" alt="' + esc(a.nom) + '">' : silhouette(iconeDe(a)); });
-          mv.addEventListener('progress', e => { const v = e.detail.totalProgress; ch.lastElementChild.textContent = Math.round(v * 100) + ' %'; ch.hidden = v >= 1; });
-          mv.addEventListener('error', () => { ch.hidden = false; ch.textContent = 'Le modèle 3D n\'a pas pu être chargé.'; });
-          boite.querySelector('.mv-plein').onclick = () => {
-            const d = document;
-            if (d.fullscreenElement) return d.exitFullscreen();
-            (boite.requestFullscreen || boite.webkitRequestFullscreen || (() => {})).call(boite);
-          };
-        }
-        const majQ = () => { $('fq').textContent = q; const deja = PANIER[a.id] || 0, sur = Math.max(0, deja + q - a.stock); $('fq-aide').textContent = (deja ? deja + ' déjà dans le panier. ' : '') + (sur ? (sur === deja + q ? 'Sur commande.' : 'Dont ' + sur + ' sur commande.') : ''); };
-        $('fq-m').onclick = () => { q = Math.max(1, q - 1); majQ(); }; $('fq-p').onclick = () => { q = Math.min(99, q + 1); majQ(); }; majQ();
+        if (!a.modele) return;
+        const boite = $('f-corps').querySelector('.fiche-visu'), mv = boite.querySelector('model-viewer'), ch = boite.querySelector('.mv-charge');
+        chargerVisionneuse().catch(() => { boite.classList.remove('en-3d'); boite.innerHTML = a.image ? '<img src="' + esc(a.image) + '" alt="' + esc(a.nom) + '">' : silhouette(iconeDe(a)); });
+        mv.addEventListener('progress', e => { const v = e.detail.totalProgress; ch.lastElementChild.textContent = Math.round(v * 100) + ' %'; ch.hidden = v >= 1; });
+        mv.addEventListener('error', () => { ch.hidden = false; ch.textContent = 'Le modèle 3D n\'a pas pu être chargé.'; });
+        boite.querySelector('.mv-plein').onclick = () => {
+          const d = document;
+          if (d.fullscreenElement) return d.exitFullscreen();
+          (boite.requestFullscreen || boite.webkitRequestFullscreen || (() => {})).call(boite);
+        };
       },
-      boutons: [{ t: 'Fermer' }].concat(edition() ? [{ t: 'Modifier', f: async () => { setTimeout(() => ouvrirArticle(a.id), 0); } }] : [], [{ t: 'Ajouter au panier', cls: 'braise', f: async () => { ajouter(a.id, q); dessiner(); } }]) });
+      boutons: (edition() ? [{ t: 'Modifier', cls: 'gauche', f: async () => { setTimeout(() => ouvrirArticle(a.id), 0); } }] : []).concat([{ t: 'Fermer', cls: 'braise' }]) });
   }
 
   // ---------- forgeron : connexion ----------
@@ -322,16 +250,13 @@
     if (!cats().length) return toast('Créez d\'abord une catégorie.', true);
     fenetre({ titre: a ? 'Modifier : ' + a.nom : 'Nouvelle pièce', large: true, html:
       '<div class="rang">' + champ('a-nom', 'Nom de la pièce', a && a.nom, 'maxlength="80" placeholder="Ex. : Épée d\'acier trempé"') + liste('a-cat', 'Catégorie', optionsCategories(), defCat) + '</div>' +
-      '<div class="rang">' + champ('a-mat', 'Matériau', a && a.materiau, 'maxlength="40" list="a-mats" placeholder="Ex. : Acier"') + champ('a-prix', 'Prix (septimes)', a ? a.prix : '', 'type="number" min="0" step="0.01" inputmode="decimal"') + champ('a-stock', 'En stock', a ? a.stock : 0, 'type="number" min="0" step="1" inputmode="numeric"', '0 = « Sur commande »') + '</div>' +
-      '<datalist id="a-mats">' + [...new Set(MATERIAUX.concat(articles().map(x => x.materiau).filter(Boolean)))].map(m => '<option value="' + esc(m) + '">').join('') + '</datalist>' +
-      '<div class="rang trois">' + champ('a-deg', 'Dégâts', a ? a.degats : '', 'type="number" min="0" step="0.1" inputmode="decimal"', 'Vide si sans objet') + champ('a-arm', 'Armure', a ? a.armure : '', 'type="number" min="0" step="0.1" inputmode="decimal"', 'Vide si sans objet') + champ('a-poids', 'Poids', a ? a.poids : '', 'type="number" min="0" step="0.1" inputmode="decimal"') + '</div>' +
       zone('a-desc', 'Description RP', a && a.description, 600) +
       champ('a-modele', 'Modèle 3D', a && a.modele, 'maxlength="120" list="a-modeles" placeholder="Ex. : modeles/steel-cuirasse.glb" autocomplete="off"', 'Fichier .glb du dossier modeles du site. Vide = silhouette.') + '<datalist id="a-modeles"></datalist>' +
       caseC('a-actif', 'Visible dans le catalogue', a ? a.actif : true) +
-      '<p class="aide">Image : bientôt. En attendant, la carte affiche la silhouette de sa catégorie.</p>',
+      '<p class="aide">Sur la carte, la silhouette de la catégorie s\'affiche ; la vue 3D s\'ouvre en cliquant dessus.</p>',
       ouvert: () => { fetch('modeles/liste.json', { cache: 'no-cache' }).then(r => r.json()).then(l => { const d = $('a-modeles'); if (d && Array.isArray(l)) d.innerHTML = l.map(m => '<option value="' + esc(m.fichier) + '">' + esc(m.nom || '') + '</option>').join(''); }).catch(() => {}); },
-      boutons: (a ? [{ t: 'Supprimer', cls: 'danger gauche', confirmer: 'Supprimer pour de bon ?', f: async () => { maj(await api('supprimerArticle', { id: a.id })); delete PANIER[a.id]; sauverPanier(); toast('Pièce supprimée.'); } }] : []).concat([{ t: 'Annuler' }, { t: a ? 'Enregistrer' : 'Ajouter au catalogue', cls: 'braise', f: async () => {
-        maj(await api('enregistrerArticle', { id: a ? a.id : '', nom: val('a-nom'), categorie: val('a-cat'), materiau: val('a-mat'), prix: val('a-prix'), stock: val('a-stock') || 0, degats: val('a-deg'), armure: val('a-arm'), poids: val('a-poids'), description: val('a-desc'), modele: val('a-modele'), actif: val('a-actif') }));
+      boutons: (a ? [{ t: 'Supprimer', cls: 'danger gauche', confirmer: 'Supprimer pour de bon ?', f: async () => { maj(await api('supprimerArticle', { id: a.id })); toast('Pièce supprimée.'); } }] : []).concat([{ t: 'Annuler' }, { t: a ? 'Enregistrer' : 'Ajouter au catalogue', cls: 'braise', f: async () => {
+        maj(await api('enregistrerArticle', { id: a ? a.id : '', nom: val('a-nom'), categorie: val('a-cat'), materiau: a ? a.materiau : '', prix: a ? a.prix : 0, stock: a ? a.stock : 0, degats: a ? a.degats : '', armure: a ? a.armure : '', poids: a ? a.poids : '', description: val('a-desc'), modele: val('a-modele'), actif: val('a-actif') }));
         toast(a ? 'Pièce enregistrée.' : 'Pièce ajoutée au catalogue.'); } }]) });
   }
 
@@ -392,7 +317,7 @@
   function ouvrirReglages() {
     const p = S.d.params;
     fenetre({ titre: 'Réglages du site', large: true, html: '<div class="rang">' + champ('r-nom', 'Nom de la forge', p.nom, 'maxlength="60"') + champ('r-st', 'Devise', p.sous_titre, 'maxlength="100"') + '</div>' +
-      zone('r-an', 'Annonce en haut du catalogue (facultatif)', p.annonce) + zone('r-co', 'Mot pour les clients (sous le panier et en bas de page)', p.contact),
+      zone('r-an', 'Annonce en haut du catalogue (facultatif)', p.annonce) + zone('r-co', 'Mot pour les clients (en bas de page)', p.contact),
       boutons: [{ t: 'Annuler' }, { t: 'Enregistrer', cls: 'braise', f: async () => { maj(await api('parametres', { nom: val('r-nom'), sous_titre: val('r-st'), annonce: val('r-an'), contact: val('r-co') })); toast('Réglages enregistrés.'); } }] });
   }
 

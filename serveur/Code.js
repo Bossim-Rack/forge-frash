@@ -4,7 +4,7 @@
  *  Tourne sur le worker Cloudflare « forge-frash » (serveur/cloudflare/, publié par « npm run api:publier »),
  *  données dans la base D1 « tavernes » (tables forge-frash_lignes / _props / _cache).
  *  Le catalogue se consulte sans compte ; Frash (et les comptes qu'il crée) le modifient.
- *  Aucune vente ici : le panier du site sert seulement à faire le compte, l'échange se fait en jeu.
+ *  Vitrine seulement : nom, description RP et vue 3D ; aucune vente ici, tout se passe en jeu.
  * ============================================================
  */
 
@@ -16,7 +16,7 @@ const TABLES = {
   Articles:   ['id', 'nom', 'categorie', 'materiau', 'prix', 'stock', 'degats', 'armure', 'poids', 'description', 'actif', 'ordre', 'image', 'modele', 'cree_le', 'modifie_le'],   // modele : chemin du .glb dans le site (ex. modeles/steel-cuirasse.glb)
   Parametres: ['cle', 'valeur']
 };
-const PARAMETRES_DEFAUT_ = { nom: 'La Forge de Frash', sous_titre: 'Armes et armures battues à la main', annonce: '', contact: 'Montrez votre panier à Frash en jeu : le paiement et la remise des pièces se font à la forge.' };
+const PARAMETRES_DEFAUT_ = { nom: 'La Forge de Frash', sous_titre: 'Armes et armures battues à la main', annonce: '', contact: 'Une pièce vous plaît ? Parlez-en à Frash en jeu, à la forge.' };
 const CATEGORIES_DEPART_ = [
   ['Armes', 'epee', [['Une main', 'epee'], ['Deux mains', 'hache2'], ['Dagues', 'dague'], ['Arcs', 'arc'], ['Arbalètes', 'arbalete'], ['Flèches et carreaux', 'fleche']]],
   ['Torse', 'torse'], ['Casques', 'casque'], ['Gants', 'gant'], ['Bottes', 'botte'], ['Boucliers', 'bouclier'], ['Bijoux', 'bijou']

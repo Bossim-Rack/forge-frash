@@ -112,3 +112,11 @@ Le jeu est **Skyrim Special Edition/AE**, sur ce PC. Le dossier `Data` du jeu es
   - `--paire` pour les gantelets (les deux mains redressées et rapprochées) ;
   - `--pivoter-x -90` pour un bouclier posé à plat.
 - Gantelets : convertis avec `--sans hand_m` pour retirer les mains.
+
+## Fait le 13/12/2026 : vitrine simplifiée (demande de Quentin)
+
+- Côté clients, il ne reste que le nom, la description RP et la vue 3D.
+- Prix, stock, panier, caractéristiques et filtres matériau/stock sont retirés de `app.js` et `index.html`.
+- La fenêtre d'une pièce côté forgeron ne garde que : nom, catégorie, description, modèle 3D, visible. Les anciennes valeurs (prix, stock, armure…) restent en base et sont renvoyées telles quelles à l'enregistrement.
+- Le texte de contact par défaut ne parle plus de panier. Il est modifié dans `Code.js` et directement en base.
+- `outils/3d/inventaire.py "<Data>" modeles-source\inventaire-armures.txt` compte les armures et vêtements de toutes les archives du jeu, en lecture seule.
