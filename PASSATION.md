@@ -120,3 +120,11 @@ Le jeu est **Skyrim Special Edition/AE**, sur ce PC. Le dossier `Data` du jeu es
 - La fenêtre d'une pièce côté forgeron ne garde que : nom, catégorie, description, modèle 3D, visible. Les anciennes valeurs (prix, stock, armure…) restent en base et sont renvoyées telles quelles à l'enregistrement.
 - Le texte de contact par défaut ne parle plus de panier. Il est modifié dans `Code.js` et directement en base.
 - `outils/3d/inventaire.py "<Data>" modeles-source\inventaire-armures.txt` compte les armures et vêtements de toutes les archives du jeu, en lecture seule.
+
+## Fait le 13/12/2026 : 7 nouveaux ensembles (48 pièces au catalogue)
+
+- Ajoutés : fer (7), peau (11), cuir clouté (4), elfique (5 : une seule armure gardée, à la demande de Quentin), orque (5), plates d'acier (4, pas de bouclier dans le jeu), verre (5). Fiches écrites dans D1 avec une description RP, sans prix ni stock.
+- Modèles masculins seulement (`m\`, `male\` ou `…m_1.nif`). Avec `--sans underwear,hand,malebody`, `nif2glb.py` retire les sous-vêtements et les mains ; `--sans` accepte maintenant plusieurs motifs séparés par des virgules. L'armure orque demande aussi `arms`.
+- Gants : `ajuster-glb.py --paire`. Boucliers : `--pivoter-x -90`.
+- La texture du bouclier elfique est rangée dans `textures\weapons\elven\shield\`.
+- Pour un nouvel ensemble : extraire `\\armor\\(nom)\\` des archives Meshes et Textures, convertir, faire une planche de contrôle, puis faire valider par Quentin.

@@ -2,7 +2,7 @@
 """
 Convertit un modèle .nif de Skyrim Special Edition (armure, arme) en .glb pour le web.
   python3 nif2glb.py textures <fichier.nif>                       -> liste les textures utilisées
-  python3 nif2glb.py convertir <fichier.nif> <dossier_data> <sortie.glb> [--taille 1024] [--normales-dx]
+  python3 nif2glb.py convertir <fichier.nif> <dossier_data> <sortie.glb> [--taille 1024] [--normales-dx] [--sans motif1,motif2]
 <dossier_data> : dossier où se trouvent les textures extraites (textures\\...).
 Seules les formes visibles (BSTriShape et dérivées) sont gardées ; la peau du corps est retirée si demandé.
 """
@@ -299,7 +299,8 @@ def main(a):
         n = Nif(open(a[1], 'rb').read())
         formes = n.formes()
         if '--sans' in a:
-            motif = a[a.index('--sans') + 1].lower(); formes = [s for s in formes if motif not in s['nom'].lower()]
+            motifs = [m for m in a[a.index('--sans') + 1].lower().split(',') if m]   # plusieurs motifs séparés par des virgules
+            formes = [s for s in formes if not any(m in s['nom'].lower() for m in motifs)]
         out = glb(formes, n, a[2], taille, '--normales-dx' in a)
         open(a[3], 'wb').write(out)
         print('%s : %d forme(s), %.1f Ko' % (a[3], len(formes), len(out) / 1024))
