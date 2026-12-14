@@ -6,7 +6,7 @@ Convertit un modèle .nif de Skyrim Special Edition (armure, arme) en .glb pour 
 <dossier_data> : dossier où se trouvent les textures extraites (textures\\...).
 Seules les formes visibles (BSTriShape et dérivées) sont gardées ; la peau du corps est retirée si demandé.
 """
-import io, json, math, os, struct, sys
+import io, json, math, os, re, struct, sys
 
 # ---------------------------------------------------------------- lecture
 class Flux:
@@ -79,7 +79,7 @@ class Nif:
         for k in range(nb):
             self.blocs.append((types[idx[k]], f.p, tailles[k])); f.p += tailles[k]
         self.data = data
-        if not (self.version == 0x14020007 and self.user == 12 and self.bsver == 100):
+        if not (self.version == 0x14020007 and self.user == 12 and self.bsver in (83, 100)):
             print('Attention : fichier %s (user %d, bsver %d) — prévu pour Skyrim SE (bsver 100).' % (self.entete, self.user, self.bsver), file=sys.stderr)
 
     def nom(self, i): return self.chaines[i] if 0 <= i < len(self.chaines) else ''
@@ -111,6 +111,50 @@ class Nif:
             pos, uv, nor = lire_sommets(f, desc, nv, self.bsver == 100)
             tri = [f.lire('HHH') for _ in range(ntri)]
         return dict(nom=nom, drap=drap, t=t, r=r, s=s, peau=peau, shader=shader, alpha=alpha, pos=pos, uv=uv, nor=nor, tri=tri)
+
+    def forme_le(self, k):
+        """NiTriShape / NiTriStrips (format de Skyrim original) : géométrie dans un bloc NiTriShapeData / NiTriStripsData."""
+        f = self.flux(k); nom = self.objet_net(f); drap, t, r, s = self.av(f)
+        data, peau = f.i32(), f.i32()
+        nm = f.u32(); f.octets(4 * nm); f.octets(4 * nm); f.i32(); f.u8()      # matériaux (noms, données, actif, à jour)
+        shader, alpha = f.i32(), f.i32()
+        pos = uv = nor = tri = []
+        if 0 <= data < len(self.blocs):
+            pos, uv, nor, tri = self.donnees_le(data)
+        return dict(nom=nom, drap=drap, t=t, r=r, s=s, peau=-1, shader=shader, alpha=alpha, pos=pos, uv=uv, nor=nor, tri=tri)
+
+    def donnees_le(self, k):
+        typ = self.blocs[k][0]; f = self.flux(k)
+        f.i32(); n = f.u16(); f.u8(); f.u8()                     # groupe, nb sommets, drapeaux
+        pos = [f.lire('fff') for _ in range(n)] if f.u8() else []
+        vf = f.u16()                                              # drapeaux de vecteurs (UV, tangentes)
+        f.u32()                                                   # CRC du matériau (20.2.0.7)
+        nor = []
+        if f.u8():
+            nor = [f.lire('fff') for _ in range(n)]
+            if vf & 0x1000: f.octets(24 * n)                      # tangentes + bitangentes
+        f.lire('4f')                                              # centre, rayon
+        if f.u8(): f.octets(16 * n)                               # couleurs de sommets
+        nuv = vf & 0x3F
+        uvs = [[f.lire('ff') for _ in range(n)] for _ in range(nuv)]
+        f.u16(); f.i32()                                          # cohérence, données additionnelles
+        ntri = f.u16()
+        tri = []
+        if typ == 'NiTriShapeData':
+            f.u32()
+            if f.u8(): tri = [f.lire('HHH') for _ in range(ntri)]
+        elif typ == 'NiTriStripsData':
+            ns = f.u16(); lg = [f.u16() for _ in range(ns)]
+            if f.u8():
+                for l in lg:
+                    b = [f.u16() for _ in range(l)]
+                    for i in range(l - 2):
+                        a_, b_, c_ = b[i], b[i + 1], b[i + 2]
+                        if a_ == b_ or b_ == c_ or a_ == c_: continue
+                        tri.append((a_, b_, c_) if i % 2 == 0 else (a_, c_, b_))
+        uv = uvs[0] if uvs else [(0.0, 0.0)] * n
+        if not nor: nor = [(0.0, 0.0, 1.0)] * n
+        return pos, uv, nor, tri
 
     def partition(self, k):
         """NiSkinPartition (SSE) : sommets globaux + triangles « vrais » de chaque partition."""
@@ -178,6 +222,13 @@ class Nif:
                         s['pos'], s['uv'], s['nor'], s['tri'] = self.partition(part)
                 s['T'] = compose(T, (mat(s['r'], s['s']), s['t'])); s['bloc'] = k
                 res.append(s)
+            elif typ in ('NiTriShape', 'NiTriStrips', 'BSLODTriShape'):
+                try: s = self.forme_le(k)
+                except Exception as e:
+                    print('  forme illisible (%s) : %s' % (typ, e), file=sys.stderr); return
+                if s['drap'] & 1: return
+                s['T'] = compose(T, (mat(s['r'], s['s']), s['t'])); s['bloc'] = k
+                res.append(s)
             elif 'Node' in typ:
                 try: n = self.noeud(k)
                 except Exception: return
@@ -233,6 +284,7 @@ def glb(formes, nif, data_dir, taille_tex=1024, normales_dx=False, echelle=1 / 7
         if sh['type'] == 'BSEffectShaderProperty': continue   # effets lumineux : ignorés
         al = nif.alpha_prop(s['alpha'])
         tex = sh['textures']
+        if tex and re.search(r'^textures\\actors?\\(character|beast)', chemin_texture(tex[0])): continue   # peau du personnage (bras, mains, corps)
         cle = (tuple(tex[:2]) if tex else (), bool(al and (al['test'] or al['melange'])))
         if cle not in cache_mat:
             m = {'name': (chemin_texture(tex[0]).split('\\')[-1] if tex else 'sans texture'), 'pbrMetallicRoughness': {'metallicFactor': 0.0, 'roughnessFactor': 0.6}, 'doubleSided': True}

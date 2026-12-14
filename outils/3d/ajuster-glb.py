@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Ajuste la présentation d'un .glb produit par nif2glb.py (sommets et normales, sans toucher aux textures).
-  python ajuster-glb.py <entree.glb> <sortie.glb> [--pivoter-x DEG] [--pivoter-y DEG] [--paire]
+  python ajuster-glb.py <entree.glb> <sortie.glb> [--pivoter-x DEG] [--pivoter-y DEG] [--pivoter-z DEG] [--paire]
   --pivoter-x -90 : redresse une pièce posée à plat (bouclier) pour qu'elle regarde le spectateur.
   --paire         : pièces en double portées bras en croix (gantelets) : chaque moitié est redressée
                     (doigts vers le bas) et les deux sont rapprochées côte à côte.
@@ -70,7 +70,7 @@ def main(a):
         for prim in mesh['primitives']:
             ip, inn = prim['attributes']['POSITION'], prim['attributes']['NORMAL']
             _, P = vec3(g, b, ip); _, N = vec3(g, b, inn)
-            for opt, axe in (('--pivoter-x', 'x'), ('--pivoter-y', 'y')):
+            for opt, axe in (('--pivoter-x', 'x'), ('--pivoter-y', 'y'), ('--pivoter-z', 'z')):
                 if opt in a:
                     M = rot(axe, float(a[a.index(opt) + 1])); P = [appl(M, p) for p in P]; N = [appl(M, n) for n in N]
             if '--paire' in a:
