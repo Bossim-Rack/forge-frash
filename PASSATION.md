@@ -128,3 +128,22 @@ Le jeu est **Skyrim Special Edition/AE**, sur ce PC. Le dossier `Data` du jeu es
 - Gants : `ajuster-glb.py --paire`. Boucliers : `--pivoter-x -90`.
 - La texture du bouclier elfique est rangée dans `textures\weapons\elven\shield\`.
 - Pour un nouvel ensemble : extraire `\\armor\\(nom)\\` des archives Meshes et Textures, convertir, faire une planche de contrôle, puis faire valider par Quentin.
+
+## Fait le 14/12/2026 : catalogue complet d'après la liste de Quentin (337 fiches)
+
+- La liste de Quentin (319 lignes, variantes « xN » comptées à part) **remplace** le catalogue. Noms traduits en français, onglets par type. Nouvel onglet « Capes et cols » (id `kcapescols1`, ordre 7 ; Bijoux passe en 8).
+- Chaîne de production, en 5 étapes :
+  1. `outils\3d\plugins.py "<Data>" modeles-source\objets.json` lit les `.esm/.esp/.esl` (en lecture seule), avec les noms traduits pris dans les fichiers Strings. Pour chaque arme et armure, il donne le type, le modèle porté et le modèle au sol. Il préfère la vue à la troisième personne.
+  2. Rapprochement des noms et plan (côté Claude) : `plan-catalogue.json` contient la sortie, le modèle, la taille de texture et les ajustements. Les objets `DEMO`/`Dummy` sont écartés. Pour un bouclier, si le modèle porté est en 1re personne ou factice, on prend le modèle au sol.
+  3. `outils\3d\lot.py "<Data>" <plan.json> modeles-source\glb-catalogue` extrait les fichiers (Data libre puis archives), convertit et ajuste, puis écrit `rapport.json`.
+  4. Vignettes (côté Claude, model-viewer, fond transparent, meilleur angle pour les armes et les boucliers), puis `images-catalogue.zip`.
+  5. Mise en ligne :
+     - copie vers `docs\modeles` et `docs\images` ;
+     - `npm.cmd run site:publier` ;
+     - puis `npx.cmd wrangler@4 d1 execute tavernes --remote --file=modeles-source\catalogue.sql --config serveur\cloudflare\wrangler.toml`.
+- `nif2glb.py` :
+  - lit aussi l'ancien format Skyrim LE (NiTriShape/NiTriStrips, bsver 83) ;
+  - ignore les formes dont la texture est la peau du personnage (`textures\actor(s)\character|beast`).
+- Absents des fichiers du jeu, donc non créés : Fur Coat ×2, Fur Shawl, Fur Skirt, Rogue's Hide Helmet. Il y a 9 « Robed Steel Armor » au lieu de 10. Le « Col de fourrure léger » a une fiche sans 3D (modèle manquant).
+- Limite connue : les textures alternatives des mods ne sont pas appliquées. Par exemple, l'armure dorée est identique à l'elfique, et les pièces Vvardenfell sont identiques aux pièces de verre.
+- Pense-bête PowerShell : toujours `cd "C:\Users\quent\OneDrive\Bureau\Projet frash\Forge de Frash"` d'abord ; `npm.cmd`/`npx.cmd` (la politique d'exécution bloque `npm.ps1`).

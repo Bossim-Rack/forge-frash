@@ -256,3 +256,9 @@ textarea { min-height: 90px; resize: vertical; }
   .rang.trois { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+.mv-genre { position: absolute; top: 8px; left: 8px; display: flex; border-radius: 4px; border: 1px solid #5a4a3d; background: rgba(12, 9, 7, .7); overflow: hidden; }
+.mv-genre[hidden] { display: none; }
+.mv-genre button { padding: 6px 12px; border: 0; background: none; color: var(--cendre); font: inherit; font-size: .85rem; cursor: pointer; }
+.mv-genre button + button { border-left: 1px solid #5a4a3d; }
+.mv-genre button[aria-pressed="true"] { background: rgba(226, 112, 42, .25); color: var(--braise-vive); }
+.mv-genre button:hover { color: var(--cuivre); }

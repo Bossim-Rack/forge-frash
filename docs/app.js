@@ -45,9 +45,14 @@
     s.onload = () => customElements.whenDefined('model-viewer').then(ok); s.onerror = () => { mvCharge = null; s.remove(); ko(new Error('Visionneuse 3D indisponible.')); };
     document.head.appendChild(s);
   }));
+  // versions femmes : modeles/femmes.json liste les modèles qui ont un pendant « -f.glb »
+  let femmes = null;
+  const chargerFemmes = () => femmes || (femmes = fetch('modeles/femmes.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).then(l => new Set(Array.isArray(l) ? l : [])).catch(() => new Set()));
+  const versionF = m => m.replace(/\.glb$/, '-f.glb');
   const vue3d = a => '<model-viewer src="' + esc(a.modele) + '" alt="' + esc(a.nom) + ' en 3D" camera-controls auto-rotate auto-rotate-delay="2500" rotation-per-second="18deg" camera-orbit="0deg 80deg auto" shadow-intensity="1" exposure="1.1" environment-image="neutral" interaction-prompt="none" touch-action="pan-y">' +
     '<p class="mv-charge" slot="progress-bar">On attise le feu… <span></span></p></model-viewer>' +
     '<button type="button" class="mv-plein" aria-label="Plein écran" title="Plein écran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>' +
+    '<div class="mv-genre" hidden role="group" aria-label="Version"><button type="button" data-g="h" aria-pressed="true">Homme</button><button type="button" data-g="f" aria-pressed="false">Femme</button></div>' +
     '<span class="mv-aide">Faites tourner · molette ou pincer pour zoomer</span>';
 
   // ---------- données ----------
@@ -184,6 +189,13 @@
         chargerVisionneuse().catch(() => { boite.classList.remove('en-3d'); boite.innerHTML = a.image ? '<img src="' + esc(a.image) + '" alt="' + esc(a.nom) + '">' : silhouette(iconeDe(a)); });
         mv.addEventListener('progress', e => { const v = e.detail.totalProgress; ch.lastElementChild.textContent = Math.round(v * 100) + ' %'; ch.hidden = v >= 1; });
         mv.addEventListener('error', () => { ch.hidden = false; ch.textContent = 'Le modèle 3D n\'a pas pu être chargé.'; });
+        chargerFemmes().then(f => {
+          if (!f.has(a.modele)) return;
+          const g = boite.querySelector('.mv-genre'); g.hidden = false;
+          const choisir = v => { g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.g === v))); const src = v === 'f' ? versionF(a.modele) : a.modele; if (mv.getAttribute('src') !== src) { ch.hidden = false; ch.innerHTML = 'On attise le feu… <span></span>'; mv.setAttribute('src', src); } ecrire('forge-genre', v); };
+          g.onclick = e => { const b = e.target.closest('[data-g]'); if (b) choisir(b.dataset.g); };
+          if (lire('forge-genre') === 'f') choisir('f');
+        });
         boite.querySelector('.mv-plein').onclick = () => {
           const d = document;
           if (d.fullscreenElement) return d.exitFullscreen();
